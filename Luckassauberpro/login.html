@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="portal_title">Luckassauber Client Portal</title>
+    <!-- Bootstrap grid and sizing utilities only -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Premium custom stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="d-flex align-items-center justify-content-center">
+    
+    <!-- Top-Right Language Switcher -->
+    <div class="position-absolute top-0 end-0 m-4">
+        <div class="lang-selector">
+            <button id="btn-en" class="lang-btn active">EN</button>
+            <button id="btn-de" class="lang-btn">DE</button>
+        </div>
+    </div>
+
+    <!-- Main Login Card Container -->
+    <div class="container d-flex flex-column align-items-center justify-content-center" style="min-height: 100vh;">
+        
+        <!-- Brand Logo Heading -->
+        <div class="text-center mb-4">
+            <h1 class="gradient-text fw-bold m-0" style="font-size: 2.8rem; letter-spacing: -0.03em;">LUCKASSAUBER</h1>
+            <p class="text-muted small text-uppercase tracking-wider mt-1" style="letter-spacing: 0.15em;">Premium Cleaning Services</p>
+        </div>
+
+        <!-- Glassmorphism Login Card -->
+        <div class="glass-card p-5 w-100" style="max-width: 440px;">
+            <h2 id="txt-title" data-i18n="login_title" class="text-center mb-1">Client Portal</h2>
+            <p id="txt-subtitle" data-i18n="login_subtitle" class="text-muted text-center small mb-4">Please log in to continue.</p>
+            
+            <form id="login-form">
+                <!-- Email Input -->
+                <div class="form-group">
+                    <label id="lbl-email" data-i18n="lbl_email" class="form-label-custom">Email Address</label>
+                    <input type="email" id="input-email" class="form-control-custom" data-i18n-placeholder="placeholder_email" required>
+                </div>
+                
+                <!-- Password Input -->
+                <div class="form-group mb-4">
+                    <label id="lbl-pass" data-i18n="lbl_password" class="form-label-custom">Password</label>
+                    <input type="password" id="input-password" class="form-control-custom" data-i18n-placeholder="placeholder_password" required>
+                </div>
+                
+                <!-- Login Button -->
+                <button id="btn-login" type="submit" class="btn-premium btn-premium-primary w-100">
+                    <span data-i18n="btn_login">Log In</span>
+                    <!-- Arrow Right SVG Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-right-short" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M4 8a.5.5 0 0 1 .5-.5h5.793L8.146 5.354a.5.5 0 1 1 .708-.708l3 3a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708-.708L10.293 8.5H4.5A.5.5 0 0 1 4 8z"/>
+                    </svg>
+                </button>
+            </form>
+            
+            <!-- Demo Notice Hint -->
+            <div class="mt-4 p-3 rounded-3 text-center" style="background: rgba(0, 0, 0, 0.02); border: 1px solid rgba(0, 0, 0, 0.04);">
+                <span class="text-muted d-block small" style="font-size: 0.75rem;">
+                    💡 Demo Account: <strong>client@luckas.com</strong> / <strong>cleaner</strong>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Notification Toast -->
+    <div id="toast-notification" class="custom-toast">
+        <div class="d-flex align-items-center">
+            <span id="toast-message" class="small text-white">Message goes here...</span>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="store.js"></script>
+    <script src="translations.js"></script>
+    
+    <script>
+        // Redirect if already authenticated
+        checkAuthRedirect();
+
+        // Custom notification helper
+        function showNotification(message, type = 'info') {
+            const toast = document.getElementById("toast-notification");
+            const toastMsg = document.getElementById("toast-message");
+            
+            toast.className = "custom-toast"; // Reset classes
+            toast.classList.add(type);
+            toastMsg.textContent = message;
+            
+            toast.classList.add("show");
+            
+            setTimeout(() => {
+                toast.classList.remove("show");
+            }, 3500);
+        }
+
+        // Handle Login Submission
+        document.getElementById("login-form").addEventListener("submit", (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById("input-email").value.trim();
+            const password = document.getElementById("input-password").value;
+            const currentLang = getCurrentLanguage();
+
+            if (!email || !password) {
+                showNotification(translations[currentLang].error_empty_fields, 'error');
+                return;
+            }
+
+            const loginResult = loginUser(email, password);
+            
+            if (loginResult.success) {
+                showNotification(translations[currentLang].success_login, 'success');
+                // Redirect to dashboard after delay to let the user see the success toast
+                setTimeout(() => {
+                    window.location.href = "dashboard.html";
+                }, 1200);
+            } else {
+                showNotification(translations[currentLang].error_invalid_credentials, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

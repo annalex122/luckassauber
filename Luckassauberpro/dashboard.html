@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="nav_dashboard">Dashboard - Luckassauber</title>
+    <!-- Bootstrap CSS for grid system and utilities -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Premium stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Dashboard specific layout overrides */
+        .wrapper {
+            display: flex;
+            width: 100%;
+            align-items: stretch;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-glass);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: var(--transition-smooth);
+            z-index: 99;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2.5rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 0.85rem 1.25rem;
+            border-radius: 12px;
+            font-family: var(--font-heading);
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            transition: var(--transition-smooth);
+        }
+
+        .sidebar-link:hover, .sidebar-link.active {
+            color: var(--primary);
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .sidebar-link.active {
+            background: var(--primary-glow);
+            border: 1px solid rgba(37, 99, 235, 0.15);
+            color: var(--primary);
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+            text-align: left;
+        }
+
+        .stat-val {
+            font-size: 1.85rem;
+            font-weight: 700;
+            font-family: var(--font-heading);
+            margin: 0.25rem 0;
+            background: linear-gradient(135deg, var(--text-dark), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.35rem 0.75rem;
+            border-radius: 30px;
+            display: inline-block;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: #d97706;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-completed {
+            background: rgba(16, 185, 129, 0.1);
+            color: #059669;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-cancelled {
+            background: rgba(244, 63, 94, 0.1);
+            color: #e11d48;
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+
+        /* Custom Table Styling */
+        .table-custom {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 0.5rem;
+        }
+
+        .table-custom th {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            padding: 1rem;
+            border: none;
+        }
+
+        .table-custom tr {
+            transition: var(--transition-smooth);
+        }
+
+        .table-custom td {
+            background: rgba(255, 255, 255, 0.45);
+            padding: 1rem;
+            vertical-align: middle;
+            border-top: 1px solid var(--border-glass);
+            border-bottom: 1px solid var(--border-glass);
+        }
+
+        .table-custom td:first-child {
+            border-left: 1px solid var(--border-glass);
+            border-top-left-radius: 12px;
+            border-bottom-left-radius: 12px;
+        }
+
+        .table-custom td:last-child {
+            border-right: 1px solid var(--border-glass);
+            border-top-right-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+
+        .table-custom tr:hover td {
+            background: rgba(255, 255, 255, 0.85);
+            border-color: rgba(0, 0, 0, 0.12);
+        }
+
+        /* Custom Modal implementation */
+        .custom-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.35);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        .custom-modal.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .custom-modal-content {
+            background: #ffffff;
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 460px;
+            padding: 2.25rem;
+            transform: scale(0.9);
+            transition: var(--transition-bounce);
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+        }
+
+        .custom-modal.show .custom-modal-content {
+            transform: scale(1);
+        }
+
+        /* Progress Bar for Loyalty */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 0.75rem;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            width: 80%; /* Hardcoded mock value matching 4/5 cleanings */
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 991px) {
+            .wrapper {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border-glass);
+                padding: 1.25rem 2rem;
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .sidebar-nav {
+                display: flex;
+                gap: 0.5rem;
+                margin-bottom: 0 !important;
+            }
+            .sidebar-link {
+                margin-bottom: 0;
+                padding: 0.5rem 0.75rem;
+                font-size: 0.85rem;
+            }
+            .sidebar-logo-text {
+                font-size: 1.5rem !important;
+            }
+            .main-content {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div>
+                <!-- Brand logo in sidebar -->
+                <div class="mb-4 d-none d-lg-block">
+                    <h2 class="gradient-text fw-bold m-0 sidebar-logo-text" style="font-size: 1.8rem; letter-spacing: -0.03em;">LUCKASSAUBER</h2>
+                    <span class="text-muted small text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.1em;">Client Dashboard</span>
+                </div>
+                
+                <nav class="sidebar-nav mb-4">
+                    <a href="dashboard.html" class="sidebar-link active">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M3 2.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-1zM3 7.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5v-1zM5.5 13a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5z"/>
+                            <path d="M2 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2H2zm12 1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h12z"/>
+                        </svg>
+                        <span data-i18n="nav_dashboard">Dashboard</span>
+                    </a>
+                    
+                    <a href="book.html" class="sidebar-link">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                        </svg>
+                        <span data-i18n="nav_book_service">Book Service</span>
+                    </a>
+                    
+                    <a href="profile.html" class="sidebar-link">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4Zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10Z"/>
+                        </svg>
+                        <span data-i18n="nav_profile_settings">Profile & Settings</span>
+                    </a>
+                </nav>
+            </div>
+            
+            <div>
+                <!-- Logout Trigger -->
+                <a href="#" onclick="logoutUser(); return false;" class="sidebar-link text-danger border-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0v2z"/>
+                        <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
+                    </svg>
+                    <span data-i18n="nav_logout">Log Out</span>
+                </a>
+            </div>
+        </aside>
+ 
+        <!-- Main Workspace Area -->
+        <main class="main-content">
+            <!-- Header Controls -->
+            <header class="d-flex align-items-center justify-content-between mb-5">
+                <div>
+                    <h2 class="m-0"><span data-i18n="dash_welcome">Welcome back,</span> <span id="client-name" class="gradient-text">Sarah</span>!</h2>
+                    <p class="text-muted small m-0" data-i18n="dash_subtitle">Here is your cleaning schedule overview.</p>
+                </div>
+                
+                <!-- Language Toggler -->
+                <div class="lang-selector">
+                    <button id="btn-en" class="lang-btn">EN</button>
+                    <button id="btn-de" class="lang-btn">DE</button>
+                </div>
+            </header>
+
+            <!-- Quick Statistics Grid -->
+            <section class="row g-4 mb-5">
+                <div class="col-md-4">
+                    <div class="glass-card stat-card">
+                        <div class="text-muted small" data-i18n="dash_next_cleaning">Next Cleaning</div>
+                        <div id="stat-next-date" class="stat-val">—</div>
+                        <div id="stat-next-type" class="text-muted small mt-1">—</div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="glass-card stat-card">
+                        <div class="text-muted small" data-i18n="dash_active_bookings">Active Bookings</div>
+                        <div id="stat-active-count" class="stat-val">0</div>
+                        <div class="text-muted small mt-1">Scheduled appointments</div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="glass-card stat-card">
+                        <div class="text-muted small" data-i18n="profile_address_title">Default Cleaning Address</div>
+                        <div id="stat-address" class="fw-bold mt-2 text-dark" style="font-size: 1.1rem; line-height: 1.3;">—</div>
+                        <div id="stat-city" class="text-muted small mt-1">—</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Sections Grid -->
+            <section class="row g-4 mb-5">
+                <!-- Highlighted Upcoming Booking -->
+                <div class="col-12">
+                    <div class="glass-card p-4 h-100">
+                        <h3 class="mb-4 d-flex align-items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="var(--primary)" viewBox="0 0 16 16">
+                                <path d="M10.854 7.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 9.793l2.646-2.647a.5.5 0 0 1 .708 0z"/>
+                                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4H1z"/>
+                            </svg>
+                            <span data-i18n="dash_upcoming_title">Upcoming Appointment</span>
+                        </h3>
+                        
+                        <div id="upcoming-booking-details">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Booking History Section -->
+            <section class="glass-card p-4">
+                <h3 class="mb-4" data-i18n="dash_history_title">Recent Cleaning History</h3>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th data-i18n="dash_history_col_date">Date</th>
+                                <th data-i18n="dash_history_col_type">Service Type</th>
+                                <th data-i18n="dash_history_col_status">Status</th>
+                                <th data-i18n="dash_history_col_amount">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookings-history-rows">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- RESCHEDULE MODAL -->
+    <div id="reschedule-modal" class="custom-modal">
+        <div class="custom-modal-content">
+            <h3 class="mb-2" data-i18n="dash_btn_reschedule">Reschedule</h3>
+            <p class="text-muted small mb-4">Please choose a new date and time for your cleaning appointment.</p>
+            
+            <input type="hidden" id="reschedule-id">
+            
+            <div class="form-group">
+                <label class="form-label-custom" data-i18n="book_lbl_date">Select Date</label>
+                <input type="date" id="reschedule-date" class="form-control-custom" required>
+            </div>
+            
+            <div class="form-group mb-4">
+                <label class="form-label-custom" data-i18n="book_lbl_time">Select Start Time</label>
+                <select id="reschedule-time" class="form-control-custom">
+                    <option value="08:00">08:00 AM</option>
+                    <option value="09:00">09:00 AM</option>
+                    <option value="10:00">10:00 AM</option>
+                    <option value="11:00">11:00 AM</option>
+                    <option value="12:00">12:00 PM</option>
+                    <option value="13:00">01:00 PM</option>
+                    <option value="14:00">02:00 PM</option>
+                    <option value="15:00">03:00 PM</option>
+                    <option value="16:00">04:00 PM</option>
+                </select>
+            </div>
+            
+            <div class="d-flex gap-3">
+                <button onclick="closeRescheduleModal()" class="btn-premium btn-premium-outline w-50" data-i18n="book_btn_prev">Cancel</button>
+                <button onclick="confirmReschedule()" class="btn-premium btn-premium-secondary w-50" data-i18n="profile_btn_save">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANCEL MODAL -->
+    <div id="cancel-modal" class="custom-modal">
+        <div class="custom-modal-content text-center">
+            <div class="text-danger mb-3">
+                <!-- Warning icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                </svg>
+            </div>
+            <h3 class="mb-2" data-i18n="dash_btn_cancel">Cancel Booking</h3>
+            <p class="text-muted small mb-4">Are you sure you want to cancel this booking? This action cannot be undone.</p>
+            
+            <input type="hidden" id="cancel-id">
+            
+            <div class="d-flex gap-3">
+                <button onclick="closeCancelModal()" class="btn-premium btn-premium-outline w-50" data-i18n="book_btn_prev">No, Keep</button>
+                <button onclick="confirmCancellation()" class="btn-premium btn-premium-primary w-50 btn-danger" style="background: var(--accent);" data-i18n="dash_btn_cancel">Yes, Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Support Chat Widget Floating -->
+    <div class="position-fixed bottom-0 end-0 m-4 d-none d-md-block" style="z-index: 100;">
+        <button onclick="toggleSupportChat()" class="btn-premium btn-premium-secondary rounded-circle shadow-lg d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; padding: 0;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi fill-white" viewBox="0 0 16 16">
+                <path d="M8 15c4.418 0 8-3.134 8-7s-3.582-7-8-7-8 3.134-8 7c0 1.76.743 3.37 1.97 4.6-.097 1.016-.417 2.13-.771 2.966-.079.186.074.394.273.362 2.256-.37 3.597-.938 4.18-1.234A9.06 9.06 0 0 0 8 15z"/>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Floating Chat Window (Glassmorphic) -->
+    <div id="chat-widget-window" class="glass-card position-fixed bottom-0 end-0 m-4 shadow-lg d-flex flex-column" style="width: 380px; height: 480px; z-index: 101; transform: translateY(600px); opacity: 0; pointer-events: none; transition: var(--transition-bounce);">
+        <!-- Chat Header -->
+        <div class="p-3 d-flex align-items-center justify-content-between border-bottom" style="border-color: var(--border-glass) !important; background: rgba(0, 0, 0, 0.02); border-radius: 20px 20px 0 0;">
+            <div class="d-flex align-items-center gap-2">
+                <div class="position-relative">
+                    <div class="rounded-circle bg-success" style="width: 10px; height: 10px; position: absolute; bottom: 0; right: 0; border: 2px solid #ffffff;"></div>
+                    <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white font-weight-bold" style="width: 32px; height: 32px; font-size: 0.8rem;">L</div>
+                </div>
+                <div>
+                    <div class="small fw-bold" data-i18n="chat_agent_name">Lukas (Support)</div>
+                    <div class="text-muted" style="font-size: 0.65rem;" data-i18n="chat_agent_status">Online</div>
+                </div>
+            </div>
+            <button onclick="toggleSupportChat()" class="btn-close" style="font-size: 0.75rem;"></button>
+        </div>
+        
+        <!-- Chat Logs -->
+        <div id="chat-messages" class="flex-grow-1 p-3 overflow-y-auto d-flex flex-column gap-2" style="font-size: 0.85rem;">
+            <!-- Seeded welcome message -->
+        </div>
+
+        <!-- Chat Input -->
+        <form id="chat-input-form" class="p-3 border-top d-flex gap-2" style="border-color: var(--border-glass) !important; background: rgba(0, 0, 0, 0.2); border-radius: 0 0 20px 20px;">
+            <input type="text" id="chat-message-text" class="form-control-custom flex-grow-1 py-2" data-i18n-placeholder="chat_input_placeholder" required>
+            <button type="submit" class="btn-premium btn-premium-primary px-3 py-2" style="border-radius: 12px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.03a.5.5 0 0 1 .54.116L15.854.146zm-6 10.855 3.51-1.312-8.31-5.014 4.8 6.328z"/>
+                </svg>
+            </button>
+        </form>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="store.js"></script>
+    <script src="translations.js"></script>
+    
+    <script>
+        // Check session
+        checkAuthRedirect();
+
+        // Populate Dashboard UI
+        function populateDashboard() {
+            const user = getUserProfile();
+            const bookings = getBookings();
+            const currentLang = getCurrentLanguage();
+
+            // Profile info
+            document.getElementById("client-name").textContent = user.name.split(" ")[0]; // First name
+
+            // Next Cleaning and Active Bookings Counts
+            const activeBookings = bookings.filter(b => b.status === "pending");
+            document.getElementById("stat-active-count").textContent = activeBookings.length;
+
+            // Sort upcoming booking by date
+            const upcoming = activeBookings.length > 0 
+                ? [...activeBookings].sort((a, b) => new Date(a.date) - new Date(b.date))[0] 
+                : null;
+
+            const nextDateEl = document.getElementById("stat-next-date");
+            const nextTypeEl = document.getElementById("stat-next-type");
+            const upcomingDetailsEl = document.getElementById("upcoming-booking-details");
+
+            // Update address statistics card
+            document.getElementById("stat-address").textContent = user.street;
+            document.getElementById("stat-city").textContent = user.city;
+
+            if (upcoming) {
+                // Format dates nicely
+                const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                const formattedDate = new Date(upcoming.date).toLocaleDateString(currentLang === 'de' ? 'de-DE' : 'en-US', dateOptions);
+                
+                nextDateEl.textContent = upcoming.date;
+                const translatedServiceType = translations[currentLang][`book_service_${upcoming.serviceType}`] || upcoming.serviceType;
+                nextTypeEl.textContent = `${translatedServiceType} @ ${upcoming.time}`;
+
+                // Add-ons list
+                const addOnsList = upcoming.addons.map(addon => {
+                    const label = translations[currentLang][`book_addon_${addon}`] || addon;
+                    return `<span class="badge bg-secondary me-1 py-1 px-2 rounded-pill" style="font-size: 0.7rem; background: rgba(255,255,255,0.06) !important; border: 1px solid var(--border-glass);">${label}</span>`;
+                }).join(" ");
+
+                upcomingDetailsEl.innerHTML = `
+                    <div class="mb-4">
+                        <h4 class="mb-1" style="font-size: 1.15rem;">${translatedServiceType}</h4>
+                        <div class="text-primary small mb-3 fw-bold">
+                            ${formattedDate} at ${upcoming.time}
+                        </div>
+                        <div class="row g-3 small text-muted">
+                            <div class="col-6">
+                                <strong>Cleaner Assigned:</strong><br>
+                                <span class="text-dark fw-bold">${upcoming.cleanerName}</span>
+                            </div>
+                            <div class="col-6">
+                                <strong>Price Estimate:</strong><br>
+                                <span class="text-dark fw-bold">€${upcoming.price.toFixed(2)}</span>
+                            </div>
+                            <div class="col-12">
+                                <strong>Cleaning Location:</strong><br>
+                                <span class="text-dark">${user.street}, ${user.city}</span>
+                            </div>
+                            ${upcoming.addons.length > 0 ? `
+                            <div class="col-12">
+                                <strong>Included Extras:</strong><br>
+                                <div class="mt-1">${addOnsList}</div>
+                            </div>` : ''}
+                            ${upcoming.notes ? `
+                            <div class="col-12">
+                                <strong>Special Instructions:</strong><br>
+                                <span class="text-dark font-italic">"${upcoming.notes}"</span>
+                            </div>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-3">
+                        <button onclick="openRescheduleModal('${upcoming.id}', '${upcoming.date}', '${upcoming.time}')" class="btn-premium btn-premium-outline w-50">
+                            <span data-i18n="dash_btn_reschedule">${translations[currentLang].dash_btn_reschedule}</span>
+                        </button>
+                        <button onclick="openCancelModal('${upcoming.id}')" class="btn-premium btn-premium-primary btn-danger w-50" style="background: var(--accent);">
+                            <span data-i18n="dash_btn_cancel">${translations[currentLang].dash_btn_cancel}</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                nextDateEl.textContent = "—";
+                nextTypeEl.textContent = "—";
+                upcomingDetailsEl.innerHTML = `
+                    <div class="text-center py-5">
+                        <p class="text-muted" data-i18n="dash_no_upcoming">${translations[currentLang].dash_no_upcoming}</p>
+                        <a href="book.html" class="btn-premium btn-premium-secondary mt-2 text-decoration-none">
+                            <span data-i18n="dash_btn_book_now">${translations[currentLang].dash_btn_book_now}</span>
+                        </a>
+                    </div>
+                `;
+            }
+
+            // Booking History Table Rows
+            const tableBody = document.getElementById("bookings-history-rows");
+            tableBody.innerHTML = "";
+
+            if (bookings.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">No booking history available.</td></tr>`;
+            } else {
+                bookings.forEach(booking => {
+                    const transStatus = translations[currentLang][`dash_status_${booking.status}`] || booking.status;
+                    const transService = translations[currentLang][`book_service_${booking.serviceType}`] || booking.serviceType;
+                    
+                    let badgeClass = "badge-pending";
+                    if (booking.status === "completed") badgeClass = "badge-completed";
+                    if (booking.status === "cancelled") badgeClass = "badge-cancelled";
+
+                    tableBody.innerHTML += `
+                        <tr>
+                            <td class="fw-bold">${booking.date}</td>
+                            <td>
+                                <span class="fw-bold">${transService}</span><br>
+                                <span class="text-muted small">${booking.time} • ${booking.cleanerName}</span>
+                            </td>
+                            <td>
+                                <span class="status-badge ${badgeClass}">${transStatus}</span>
+                            </td>
+                            <td class="fw-bold text-dark">€${booking.price.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        // Language Listener
+        window.addEventListener("langChanged", () => {
+            populateDashboard();
+        });
+
+        // Trigger dynamic loading
+        document.addEventListener("DOMContentLoaded", () => {
+            populateDashboard();
+            initializeSupportChat();
+        });
+
+        // MODAL LOGIC
+
+        // Reschedule
+        function openRescheduleModal(id, date, time) {
+            document.getElementById("reschedule-id").value = id;
+            document.getElementById("reschedule-date").value = date;
+            
+            // Set min date to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById("reschedule-date").setAttribute("min", today);
+            
+            document.getElementById("reschedule-time").value = time;
+            document.getElementById("reschedule-modal").classList.add("show");
+        }
+
+        function closeRescheduleModal() {
+            document.getElementById("reschedule-modal").classList.remove("show");
+        }
+
+        function confirmReschedule() {
+            const id = document.getElementById("reschedule-id").value;
+            const newDate = document.getElementById("reschedule-date").value;
+            const newTime = document.getElementById("reschedule-time").value;
+
+            if (!newDate) {
+                alert("Please select a valid date.");
+                return;
+            }
+
+            rescheduleBooking(id, newDate, newTime);
+            closeRescheduleModal();
+            populateDashboard();
+        }
+
+        // Cancellation
+        function openCancelModal(id) {
+            document.getElementById("cancel-id").value = id;
+            document.getElementById("cancel-modal").classList.add("show");
+        }
+
+        function closeCancelModal() {
+            document.getElementById("cancel-modal").classList.remove("show");
+        }
+
+        function confirmCancellation() {
+            const id = document.getElementById("cancel-id").value;
+            cancelBooking(id);
+            closeCancelModal();
+            populateDashboard();
+        }
+
+        // CHAT SUPPORT WIDGET LOGIC
+
+        let chatInitialized = false;
+
+        function toggleSupportChat() {
+            const chatWin = document.getElementById("chat-widget-window");
+            const isOpen = chatWin.classList.contains("show");
+            
+            if (isOpen) {
+                chatWin.classList.remove("show");
+                chatWin.style.transform = "translateY(600px)";
+                chatWin.style.opacity = "0";
+                chatWin.style.pointerEvents = "none";
+            } else {
+                chatWin.classList.add("show");
+                chatWin.style.transform = "translateY(0)";
+                chatWin.style.opacity = "1";
+                chatWin.style.pointerEvents = "auto";
+                
+                if (!chatInitialized) {
+                    chatInitialized = true;
+                    // Auto scroll to bottom
+                    const chatLogs = document.getElementById("chat-messages");
+                    chatLogs.scrollTop = chatLogs.scrollHeight;
+                }
+            }
+        }
+
+        function initializeSupportChat() {
+            const currentLang = getCurrentLanguage();
+            const chatLogs = document.getElementById("chat-messages");
+            
+            chatLogs.innerHTML = `
+                <div class="d-flex flex-column align-items-start max-width-75">
+                    <div class="rounded-3 p-3 small" style="background: rgba(0, 0, 0, 0.04); border: 1px solid var(--border-glass); border-bottom-left-radius: 0; line-height: 1.4; color: var(--text-primary);">
+                        ${translations[currentLang].chat_welcome}
+                    </div>
+                    <span class="text-muted mt-1" style="font-size: 0.65rem;">Lukas • 09:10 AM</span>
+                </div>
+            `;
+        }
+
+        // Listen for language switch to update chat welcome
+        window.addEventListener("langChanged", () => {
+            initializeSupportChat();
+        });
+
+        document.getElementById("chat-input-form").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const inputEl = document.getElementById("chat-message-text");
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            const chatLogs = document.getElementById("chat-messages");
+            const now = new Date().toLocaleTimeString(getCurrentLanguage() === 'de' ? 'de-DE' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+
+            // 1. Append User Message
+            chatLogs.innerHTML += `
+                <div class="d-flex flex-column align-items-end max-width-75 ms-auto">
+                    <div class="rounded-3 p-3 small" style="background: linear-gradient(135deg, var(--primary), var(--primary-hover)); color: white; border-bottom-right-radius: 0; line-height: 1.4;">
+                        ${text}
+                    </div>
+                    <span class="text-muted mt-1" style="font-size: 0.65rem;">You • ${now}</span>
+                </div>
+            `;
+
+            inputEl.value = "";
+            chatLogs.scrollTop = chatLogs.scrollHeight;
+
+            // 2. Generate Automated Support Reply after short delay
+            setTimeout(() => {
+                let responseText = "";
+                const currentLang = getCurrentLanguage();
+                const cleanText = text.toLowerCase();
+
+                if (cleanText.includes("cancel") || cleanText.includes("stornieren") || cleanText.includes("reschedule") || cleanText.includes("verschieben")) {
+                    responseText = currentLang === "de" 
+                        ? "Sie können Ihre anstehenden Reinigungen direkt über die Buttons 'Verschieben' oder 'Stornieren' im Dashboard verwalten!"
+                        : "You can manage your upcoming cleanings directly using the 'Reschedule' or 'Cancel' buttons in your dashboard card!";
+                } else if (cleanText.includes("price") || cleanText.includes("preis") || cleanText.includes("kosten")) {
+                    responseText = currentLang === "de"
+                        ? "Unsere Preise starten ab 50 € für eine Standard-Reinigung. Klicken Sie im Menü auf 'Service buchen', um eine detaillierte Preisschätzung in Echtzeit zu erhalten."
+                        : "Our rates start at €50 for a Standard Clean. Click on 'Book Service' in the menu to get a real-time, detailed estimate based on your home size!";
+                } else {
+                    responseText = currentLang === "de"
+                        ? "Vielen Dank für Ihre Nachricht! Ein Mitarbeiter wird sich in Kürze mit Ihnen in Verbindung setzen."
+                        : "Thank you for your message! A customer care agent will get back to you shortly.";
+                }
+
+                chatLogs.innerHTML += `
+                    <div class="d-flex flex-column align-items-start max-width-75">
+                        <div class="rounded-3 p-3 small" style="background: rgba(0, 0, 0, 0.04); border: 1px solid var(--border-glass); border-bottom-left-radius: 0; line-height: 1.4; color: var(--text-primary);">
+                            ${responseText}
+                        </div>
+                        <span class="text-muted mt-1" style="font-size: 0.65rem;">Lukas • ${now}</span>
+                    </div>
+                `;
+                chatLogs.scrollTop = chatLogs.scrollHeight;
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
